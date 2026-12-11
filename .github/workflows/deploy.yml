@@ -53,6 +53,7 @@ jobs:
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: read
@@ -82,16 +83,18 @@ jobs:
       - name: Kirim docker-compose.yml
         run: scp docker-compose.yml "server:${DEPLOY_PATH}/docker-compose.yml"
 
-      - name: Pull & restart
+      - name: Pull, migrasi DB & restart
         env:
           IMAGE: ${{ needs.build.outputs.image }}:${{ github.sha }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "$GHCR_TOKEN" | ssh server "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
-          # Tag image yang dipakai dicatat di .env server -> restart manual & rollback konsisten
           ssh server "set -e; cd ${DEPLOY_PATH}; \
+            trap 'docker logout ghcr.io >/dev/null' EXIT; \
+            APP_IMAGE='${IMAGE}' docker compose pull --quiet app; \
+            echo '--- migrasi database'; \
+            APP_IMAGE='${IMAGE}' docker compose run --rm app node scripts/migrate.mjs; \
             if grep -q '^APP_IMAGE=' .env; then sed -i 's|^APP_IMAGE=.*|APP_IMAGE=${IMAGE}|' .env; else echo 'APP_IMAGE=${IMAGE}' >> .env; fi; \
-            docker compose pull app; \
-            docker compose up -d --no-build --remove-orphans; \
-            docker image prune -f; \
-            docker logout ghcr.io"
+            echo '--- restart app'; \
+            docker compose up -d --no-build --remove-orphans --wait --wait-timeout 120; \
+            docker image prune -f"

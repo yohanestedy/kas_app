@@ -11,7 +11,8 @@
     "preview": "nuxt preview",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "admin:create": "tsx scripts/create-admin.ts"
+    "admin:create": "tsx scripts/create-admin.ts",
+    "users": "tsx scripts/users.ts"
   },
   "dependencies": {
     "@adonisjs/hash": "^9.1.1",
@@ -25,6 +26,7 @@
   },
   "devDependencies": {
     "drizzle-kit": "latest",
+    "esbuild": "0.25.12",
     "tsx": "latest",
     "typescript": "latest"
   }

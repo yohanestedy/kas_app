@@ -36,6 +36,12 @@ services:
       - "${APP_PORT:-3010}:3000"
     volumes:
       - ./receipts:/data/receipts
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/auth/session').then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
 volumes:
   db_data:
