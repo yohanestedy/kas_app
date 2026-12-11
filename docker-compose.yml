@@ -1,0 +1,41 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    # mysql2 versi baru menolak caching_sha2_password tanpa TLS; native password cukup
+    # karena DB hanya bisa diakses dari jaringan internal docker (port tidak di-publish).
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?isi MYSQL_ROOT_PASSWORD di .env}
+      MYSQL_DATABASE: kas_app
+      MYSQL_USER: kas
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?isi MYSQL_PASSWORD di .env}
+    volumes:
+      - db_data:/var/lib/mysql
+      # File .sql di ./initdb di-import otomatis HANYA saat volume db_data masih kosong (start pertama)
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    # Di server: image dari GHCR (diisi lewat APP_IMAGE di .env). Lokal: build dari source.
+    image: ${APP_IMAGE:-kas-app:local}
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NUXT_DATABASE_URL: mysql://kas:${MYSQL_PASSWORD}@db:3306/kas_app
+      NUXT_APP_SECRET: ${NUXT_APP_SECRET:?isi NUXT_APP_SECRET di .env}
+    ports:
+      # Hanya bisa diakses dari server itu sendiri -> Caddy: reverse_proxy localhost:3000
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    volumes:
+      - ./receipts:/data/receipts
+
+volumes:
+  db_data:

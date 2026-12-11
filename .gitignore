@@ -1,0 +1,22 @@
+# deps & build
+node_modules
+.output
+.nuxt
+.nitro
+.cache
+dist
+
+# data lokal & rahasia
+.env
+.env.*
+!.env.example
+.data
+receipts
+initdb
+*.sql
+!drizzle/*.sql
+
+# OS / editor
+.DS_Store
+.idea
+*.log
