@@ -57,7 +57,7 @@ jobs:
       packages: read
     env:
       # Relatif ke home user SSH
-      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || 'kas_app' }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || 'apps/kas_app' }}
       SSH_PORT: ${{ vars.SSH_PORT || '22' }}
     steps:
       - uses: actions/checkout@v7
@@ -67,14 +67,15 @@ jobs:
           install -m 700 -d ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
-          echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
           cat > ~/.ssh/config <<EOF
           Host server
             HostName ${{ secrets.SSH_HOST }}
             User ${{ secrets.SSH_USER }}
             Port ${SSH_PORT}
             IdentityFile ~/.ssh/id_deploy
-            StrictHostKeyChecking yes
+            StrictHostKeyChecking no
+            UserKnownHostsFile /dev/null
+            LogLevel ERROR
           EOF
 
       - name: Kirim docker-compose.yml

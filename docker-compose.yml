@@ -32,8 +32,8 @@ services:
       NUXT_DATABASE_URL: mysql://kas:${MYSQL_PASSWORD}@db:3306/kas_app
       NUXT_APP_SECRET: ${NUXT_APP_SECRET:?isi NUXT_APP_SECRET di .env}
     ports:
-      # Hanya bisa diakses dari server itu sendiri -> Caddy: reverse_proxy localhost:3000
-      - "127.0.0.1:${APP_PORT:-3000}:3000"
+      # Caddy: reverse_proxy localhost:<APP_PORT> (3000 sudah dipakai gowa)
+      - "${APP_PORT:-3010}:3000"
     volumes:
       - ./receipts:/data/receipts
 
