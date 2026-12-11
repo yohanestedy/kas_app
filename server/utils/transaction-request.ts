@@ -1,8 +1,8 @@
 import { createError, getRequestHeader, readBody, readMultipartFormData, type H3Event } from 'h3'
 import { parseTransactionInput, type TransactionInput } from './validation'
-import { validateReceipt, type ValidatedReceipt } from './receipt'
+import { MAX_RECEIPT_SIZE, validateReceipt, type ValidatedReceipt } from './receipt'
 
-const MAX_MULTIPART_SIZE = 5 * 1024 * 1024 + 64 * 1024
+const MAX_MULTIPART_SIZE = MAX_RECEIPT_SIZE + 64 * 1024
 const allowedFields = new Set(['type', 'amount', 'transactionDate', 'personnelId', 'description', 'category', 'removeReceipt'])
 
 export interface TransactionRequest {

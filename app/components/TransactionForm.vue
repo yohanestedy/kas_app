@@ -52,8 +52,8 @@ function changeReceipt(event: Event) {
     discardPendingReceipt()
     return
   }
-  if (file.size > 5 * 1024 * 1024) {
-    receiptError.value = 'Ukuran foto struk maksimal 5 MB.'
+  if (file.size > 15 * 1024 * 1024) {
+    receiptError.value = 'Ukuran foto struk maksimal 15 MB.'
     input.value = ''
     discardPendingReceipt()
     return
@@ -153,7 +153,7 @@ function submit() {
 
     <div class="field-block">
       <label class="field-label" for="receipt">Foto struk <span class="optional">· opsional</span></label>
-      <span class="field-help">JPEG, PNG, atau WebP · maksimal 5 MB. Foto hanya bisa dilihat bendahara.</span>
+      <span class="field-help">JPEG, PNG, atau WebP · maksimal 15 MB. Foto hanya bisa dilihat bendahara.</span>
       <input id="receipt" ref="receiptInput" type="file" accept="image/jpeg,image/png,image/webp" @change="changeReceipt">
       <span v-if="receiptError" class="field-error" role="alert">{{ receiptError }} <button type="button" class="dismiss-receipt-error" @click="receiptError = ''">Tutup pesan</button></span>
       <div v-if="receiptPreviewUrl" class="receipt-preview">

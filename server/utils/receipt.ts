@@ -7,7 +7,11 @@ import sharp from 'sharp'
 export type ReceiptMime = 'image/jpeg' | 'image/png' | 'image/webp'
 export interface ValidatedReceipt { buffer: Buffer; mime: ReceiptMime }
 
-const MAX_RECEIPT_SIZE = 5 * 1024 * 1024
+export const MAX_RECEIPT_SIZE = 15 * 1024 * 1024
+// Sisi terpanjang foto yang disimpan. Teks struk tetap tajam, foto HP 12-50 MP jauh lebih kecil.
+const MAX_RECEIPT_DIMENSION = 2560
+// Cukup untuk foto HP 48-64 MP; JPEG di-decode dengan shrink-on-load sehingga memori tetap wajar.
+const MAX_INPUT_PIXELS = 70_000_000
 const extensions: Record<ReceiptMime, string> = {
   'image/jpeg': '.jpg',
   'image/png': '.png',
@@ -25,17 +29,32 @@ function mimeFromSignature(buffer: Buffer): ReceiptMime | null {
 
 export async function validateReceipt(buffer: Buffer, claimedMime: string): Promise<ValidatedReceipt> {
   if (!buffer.length) throw createError({ status: 400, statusMessage: 'Foto struk kosong.' })
-  if (buffer.length > MAX_RECEIPT_SIZE) throw createError({ status: 413, statusMessage: 'Ukuran foto struk maksimal 5 MB.' })
+  if (buffer.length > MAX_RECEIPT_SIZE) throw createError({ status: 413, statusMessage: 'Ukuran foto struk maksimal 15 MB.' })
   const mime = mimeFromSignature(buffer)
   if (!mime || claimedMime !== mime) {
     throw createError({ status: 400, statusMessage: 'Format foto harus JPEG, PNG, atau WebP yang valid.' })
   }
+  let optimized: Buffer
   try {
-    await sharp(buffer, { failOn: 'warning', limitInputPixels: 16_000_000 }).raw().toBuffer()
+    optimized = await optimizeReceipt(buffer, mime)
   } catch {
     throw createError({ status: 400, statusMessage: 'Foto struk rusak atau ukuran dimensinya terlalu besar.' })
   }
-  return { buffer, mime }
+  // Jarang terjadi (mis. foto kecil yang sudah terkompres): simpan aslinya agar tidak membesar.
+  if (optimized.length >= buffer.length) return { buffer, mime }
+  return { buffer: optimized, mime: 'image/webp' }
+}
+
+/**
+ * Post-process otomatis: luruskan orientasi, perkecil bila sisi terpanjang > 2560 px,
+ * simpan sebagai WebP (foto: kualitas 90, screenshot PNG: lossless), buang metadata EXIF/GPS.
+ */
+async function optimizeReceipt(buffer: Buffer, mime: ReceiptMime): Promise<Buffer> {
+  return sharp(buffer, { failOn: 'warning', limitInputPixels: MAX_INPUT_PIXELS })
+    .autoOrient()
+    .resize(MAX_RECEIPT_DIMENSION, MAX_RECEIPT_DIMENSION, { fit: 'inside', withoutEnlargement: true })
+    .webp(mime === 'image/png' ? { lossless: true, effort: 5 } : { quality: 90, smartSubsample: true, effort: 5 })
+    .toBuffer()
 }
 
 function receiptDirectory() {
